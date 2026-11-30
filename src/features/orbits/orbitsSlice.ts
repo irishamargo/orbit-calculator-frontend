@@ -28,6 +28,18 @@ function isOffline(error: unknown) {
   return [502, 503, 504].includes(error.response.status);
 }
 
+function mockList(maxHeight: number) {
+  return {
+    items: mockOrbits.filter((orbit) => orbit.height === null || orbit.height <= maxHeight),
+    source: "mock" as const,
+  };
+}
+
+function mockFeed({ id, next }: FeedInput) {
+  const index = id ? Math.max(0, mockOrbits.findIndex((orbit) => orbit.id === id)) : -1;
+  return mockOrbits[next ? (index + 1) % mockOrbits.length : Math.max(0, index)];
+}
+
 export const fetchOrbits = createAsyncThunk<
   { items: Orbit[]; source: "api" | "mock" },
   number,
@@ -35,17 +47,13 @@ export const fetchOrbits = createAsyncThunk<
 >(
   "orbits/fetchList",
   async (maxHeight, { getState, rejectWithValue }) => {
+    if (import.meta.env.MODE === "pages") return mockList(maxHeight);
     try {
       const response = await orbitApi.api.getPublishedList({ maxHeight });
       return { items: response.data.map(fromApiOrbit), source: "api" };
     } catch (error) {
       if (!getState().auth.user && isOffline(error)) {
-        return {
-          items: mockOrbits.filter(
-            (orbit) => orbit.height === null || orbit.height <= maxHeight,
-          ),
-          source: "mock",
-        };
+        return mockList(maxHeight);
       }
       return rejectWithValue(errorMessage(error));
     }
@@ -58,6 +66,7 @@ export const fetchOrbits = createAsyncThunk<
 export const fetchFeedOrbit = createAsyncThunk<Orbit | null, FeedInput, ThunkConfig>(
   "orbits/fetchFeed",
   async (input, { getState, rejectWithValue }) => {
+    if (import.meta.env.MODE === "pages") return mockFeed(input);
     try {
       const response = await orbitApi.api.getFeed({
         id: input.id,
@@ -67,14 +76,7 @@ export const fetchFeedOrbit = createAsyncThunk<Orbit | null, FeedInput, ThunkCon
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 404) return null;
       if (!getState().auth.user && isOffline(error)) {
-        const source = [...mockOrbits].sort((a, b) => a.id - b.id);
-        const index = input.id
-          ? Math.max(0, source.findIndex((orbit) => orbit.id === input.id))
-          : -1;
-        const fallback = input.next
-          ? source[(index + 1) % source.length]
-          : source[Math.max(0, index)];
-        return fallback;
+        return mockFeed(input);
       }
       return rejectWithValue(errorMessage(error));
     }

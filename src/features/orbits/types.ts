@@ -1,8 +1,8 @@
 import type { OrbitType } from "../../api/generated/Api";
 import { mediaUrl } from "../../api/client";
 
-export const DEFAULT_IMAGE = "/media/default-orbit.svg";
-export const DEFAULT_VIDEO = "/media/default-orbit.webm";
+export const DEFAULT_IMAGE = `${import.meta.env.BASE_URL}media/default-orbit.svg`;
+export const DEFAULT_VIDEO = `${import.meta.env.BASE_URL}media/default-orbit.webm`;
 
 export type Orbit = {
   id: number;

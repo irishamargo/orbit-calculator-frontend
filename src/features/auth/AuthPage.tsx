@@ -72,6 +72,8 @@ export default function AuthPage() {
             Выйти
           </Button>
         </section>
+      ) : import.meta.env.MODE === "pages" ? (
+        <p className="auth-hint">Вход доступен в локальной версии с подключённым бэкендом.</p>
       ) : (
         <Form onSubmit={(event) => void login(event)}>
           <Form.Group controlId="login-email">

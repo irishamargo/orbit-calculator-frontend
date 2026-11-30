@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { BrowserRouter, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, HashRouter, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "./app/hooks";
 import { authHttp } from "./api/client";
 import { clearUser, setAuthError, setAuthLoading } from "./features/auth/authSlice";
@@ -8,6 +8,8 @@ import AddPage from "./features/orbits/AddPage";
 import FeedPage from "./features/orbits/FeedPage";
 import GridPage from "./features/orbits/GridPage";
 import { clearFeed, fetchFeedOrbit, fetchOrbits } from "./features/orbits/orbitsSlice";
+
+const pages = import.meta.env.MODE === "pages";
 
 function BottomNavigation() {
   const dispatch = useAppDispatch();
@@ -34,13 +36,13 @@ function BottomNavigation() {
       <NavLink to="/" end className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
         <span>Лента</span>
       </NavLink>
-      <NavLink to="/orbit-type/add" className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
+      {!pages && <NavLink to="/orbit-type/add" className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
         <span>Добавление</span>
-      </NavLink>
+      </NavLink>}
       <NavLink to="/orbit-type/grid" className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
         <span>Плитка</span>
       </NavLink>
-      {user ? (
+      {!pages && (user ? (
         <button type="button" className="nav-item nav-logout" disabled={loading} onClick={() => void logout()}>
           <span>Выйти</span>
         </button>
@@ -48,7 +50,7 @@ function BottomNavigation() {
         <NavLink to="/auth" className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
           <span>Войти</span>
         </NavLink>
-      )}
+      ))}
     </nav>
   );
 }
@@ -115,9 +117,10 @@ function AppLayout() {
 }
 
 export default function App() {
+  const Router = pages ? HashRouter : BrowserRouter;
   return (
-    <BrowserRouter>
+    <Router>
       <AppLayout />
-    </BrowserRouter>
+    </Router>
   );
 }

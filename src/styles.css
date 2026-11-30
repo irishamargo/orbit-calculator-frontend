@@ -43,9 +43,10 @@ body {
 /* MOBILE APP */
 
 .phone {
-  width: min(390px, 100%);
+  width: min(100%, 1200px);
   height: 100vh;
-  min-height: 100vh;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
   background: var(--page);
   position: relative;
   overflow: hidden;
@@ -116,7 +117,9 @@ body {
 
   z-index: 3;
 
-  padding: 0 15px 15px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 0 clamp(12px, 4vw, 48px) clamp(12px, 3vw, 32px);
 
   color: var(--page);
 }
@@ -134,7 +137,7 @@ body {
 
 .feed-actions {
   display: flex;
-  flex: 0 0 62px;
+  flex: 0 0 clamp(62px, 13vw, 116px);
   flex-direction: column;
   align-items: center;
   gap: 16px;
@@ -144,8 +147,9 @@ body {
 .feed-content h1 {
   margin: 0 0 3px;
 
-  font-size: 28px;
+  font-size: clamp(24px, 4vw, 44px);
   font-weight: 700;
+  overflow-wrap: anywhere;
 
   line-height: 1.1;
 }
@@ -176,7 +180,7 @@ body {
 }
 
 .feed-description {
-  max-height: 35vh;
+  max-height: 35dvh;
   overflow-y: auto;
 }
 
@@ -301,8 +305,9 @@ body {
 .bottom-navigation {
   position: relative;
   width: 100%;
-  height: 42px;
-  flex: 0 0 42px;
+  min-height: 48px;
+  flex: 0 0 auto;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   display: flex;
   align-items: center;
   justify-content: space-evenly;
@@ -316,8 +321,8 @@ body {
   width: auto;
   min-width: 0;
   flex: 0 0 auto;
-  padding: 0 8px;
-  height: 33px;
+  padding: 0 clamp(4px, 2vw, 12px);
+  height: 48px;
 
   display: flex;
 
@@ -362,6 +367,20 @@ body {
 
 .page {
   padding: 28px 16px 20px;
+}
+
+.add-page,
+.auth-page {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.add-page {
+  max-width: 720px;
+}
+
+.auth-page {
+  max-width: 460px;
 }
 
 .page h1 {
@@ -450,7 +469,7 @@ textarea {
 .upload-box {
   position: relative;
   width: 100%;
-  height: 110px;
+  height: clamp(110px, 23vw, 170px);
 
   display: flex;
 
@@ -622,10 +641,37 @@ textarea {
 
 .cards-grid {
   display: grid;
-
-  grid-template-columns: repeat(2, 1fr);
-
+  --card-min-width: 300px;
+  grid-template-columns: minmax(min(100%, var(--card-min-width)), 1fr);
   gap: 13px;
+}
+
+/* Две карточки по 300px, промежуток 13px и по 16px с краёв. */
+@media (min-width: 645px) {
+  .cards-grid {
+    grid-template-columns: repeat(2, minmax(var(--card-min-width), 1fr));
+  }
+
+  .filter-controls {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .filter-controls button {
+    grid-column: auto;
+    padding-inline: 16px;
+  }
+
+  .media-inputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+}
+
+@media (min-width: 1050px) {
+  .cards-grid {
+    grid-template-columns: repeat(3, minmax(var(--card-min-width), 1fr));
+  }
 }
 
 .orbit-card {
@@ -688,7 +734,7 @@ textarea {
   display: block;
 
   width: calc(100% - 14px);
-  height: 86px;
+  aspect-ratio: 16 / 9;
 
   margin: 7px 7px 0;
 
@@ -721,7 +767,7 @@ textarea {
 
 .card-footer {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
   padding: 0 7px 8px;
@@ -732,13 +778,21 @@ textarea {
   color: inherit !important;
 }
 
+.card-details {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .status {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 28px;
-  padding: 3px 4px;
+  padding: 3px 8px;
 
   border: 1px solid var(--accent);
   border-radius: 4px;
@@ -929,4 +983,14 @@ textarea {
 
 @keyframes spinner-rotate {
   to { transform: rotate(360deg); }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .feed-actions {
+    flex: 0 0 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
+  }
 }

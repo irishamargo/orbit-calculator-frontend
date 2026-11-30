@@ -56,39 +56,43 @@ function MediaInputs({
   );
 
   return (
-    <>
-      <span className="field-label">Фото</span>
-      {selectable ? (
-        <label className="upload-box photo-upload" htmlFor="orbit-image">
-          {imageContent}
-          <input
-            id="orbit-image"
-            className="file-input"
-            type="file"
-            accept="image/*"
-            onChange={(event) => onImageChange(event.target.files?.[0])}
-          />
-        </label>
-      ) : (
-        <div className="upload-box photo-upload media-preview-only">{imageContent}</div>
-      )}
+    <div className="media-inputs">
+      <div>
+        <span className="field-label">Фото</span>
+        {selectable ? (
+          <label className="upload-box photo-upload" htmlFor="orbit-image">
+            {imageContent}
+            <input
+              id="orbit-image"
+              className="file-input"
+              type="file"
+              accept="image/*"
+              onChange={(event) => onImageChange(event.target.files?.[0])}
+            />
+          </label>
+        ) : (
+          <div className="upload-box photo-upload media-preview-only">{imageContent}</div>
+        )}
+      </div>
 
-      <span className="field-label">Видео</span>
-      {selectable ? (
-        <label className="upload-box video-upload" htmlFor="orbit-video">
-          {videoContent}
-          <input
-            id="orbit-video"
-            className="file-input"
-            type="file"
-            accept="video/*"
-            onChange={(event) => onVideoChange(event.target.files?.[0])}
-          />
-        </label>
-      ) : (
-        <div className="upload-box video-upload media-preview-only">{videoContent}</div>
-      )}
-    </>
+      <div>
+        <span className="field-label">Видео</span>
+        {selectable ? (
+          <label className="upload-box video-upload" htmlFor="orbit-video">
+            {videoContent}
+            <input
+              id="orbit-video"
+              className="file-input"
+              type="file"
+              accept="video/*"
+              onChange={(event) => onVideoChange(event.target.files?.[0])}
+            />
+          </label>
+        ) : (
+          <div className="upload-box video-upload media-preview-only">{videoContent}</div>
+        )}
+      </div>
+    </div>
   );
 }
 

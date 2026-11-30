@@ -37,7 +37,7 @@ export default function GridPage() {
         </div>
       </form>
       {dataSource === "mock" && (
-        <p className="mock-notice">Backend недоступен — показаны демонстрационные данные.</p>
+        <p className="mock-notice">Показаны демонстрационные данные.</p>
       )}
       <div className="cards-grid">
         {items.map((orbit) => (
@@ -45,7 +45,7 @@ export default function GridPage() {
             <Link
               to={`/?id=${orbit.id}`}
               className="orbit-card-link"
-              aria-label="Открыть тип орбиты в ленте"
+              aria-label={`Подробнее об орбите «${orbit.name}»`}
             >
               <img
                 src={orbit.image || DEFAULT_IMAGE}
@@ -60,6 +60,7 @@ export default function GridPage() {
                 <p>Высота: {orbit.height === null ? "не указана" : `${orbit.height} км`}</p>
                 <p>Наклонение: {orbit.inclination === null ? "не указано" : `${orbit.inclination}°`}</p>
                 <p className="card-likes">♥ {orbit.likeCount}</p>
+                <span className="card-details">Подробнее</span>
               </div>
             </Link>
             <div className="card-footer">
