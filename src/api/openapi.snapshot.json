@@ -4,7 +4,29 @@
   "servers": [{ "url": "/" }],
   "paths": {
     "/api/orbit-types": {
-      "get": { "operationId": "getPublishedList", "parameters": [{ "name": "maxHeight", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 0, "maximum": 40000 } }], "responses": { "200": { "description": "Published orbit types", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/OrbitType" } } } } } } },
+      "get": {
+        "operationId": "getPublishedList",
+        "parameters": [
+          { "name": "maxHeight", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 0, "maximum": 40000 } },
+          { "name": "page", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 2147483647, "default": 1 } },
+          { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of published orbit types",
+            "content": { "application/json": { "schema": {
+              "type": "object",
+              "required": ["data", "total", "page", "limit"],
+              "properties": {
+                "data": { "type": "array", "items": { "$ref": "#/components/schemas/OrbitType" } },
+                "total": { "type": "integer" },
+                "page": { "type": "integer" },
+                "limit": { "type": "integer" }
+              }
+            } } }
+          }
+        }
+      },
       "post": { "operationId": "createDraft", "requestBody": { "required": true, "content": { "multipart/form-data": { "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "image": { "type": "string", "format": "binary" }, "video": { "type": "string", "format": "binary" } } } } } }, "responses": { "201": { "description": "Draft created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OrbitType" } } } } } }
     },
     "/api/orbit-types/feed": { "get": { "operationId": "getFeed", "parameters": [{ "name": "id", "in": "query", "required": false, "schema": { "type": "integer" } }, { "name": "next", "in": "query", "required": false, "schema": { "type": "boolean" } }], "responses": { "200": { "description": "One published orbit", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OrbitType" } } } } } } },

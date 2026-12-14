@@ -1,13 +1,14 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { BrowserRouter, HashRouter, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "./app/hooks";
+import { store } from "./app/store";
 import { authHttp } from "./api/client";
 import { clearUser, setAuthError, setAuthLoading } from "./features/auth/authSlice";
 import AuthPage from "./features/auth/AuthPage";
 import AddPage from "./features/orbits/AddPage";
 import FeedPage from "./features/orbits/FeedPage";
 import GridPage from "./features/orbits/GridPage";
-import { clearFeed, fetchFeedOrbit, fetchOrbits } from "./features/orbits/orbitsSlice";
+import { fetchFeedOrbit } from "./features/orbits/orbitsSlice";
 
 const pages = import.meta.env.MODE === "pages";
 
@@ -87,21 +88,22 @@ function Phone({ children }: { children: ReactNode }) {
 function AppLayout() {
   const dispatch = useAppDispatch();
   const location = useLocation();
-  const feed = useAppSelector((state) => state.orbits.feed);
   const authUserId = useAppSelector((state) => state.auth.user?.id);
-  const appliedMaxHeight = useAppSelector((state) => state.orbits.appliedMaxHeight);
+  const previousFeedRequest = useRef<{ key: string; authUserId?: number }>(null);
 
   useEffect(() => {
-    dispatch(clearFeed());
-    void dispatch(fetchOrbits(appliedMaxHeight));
-  }, [appliedMaxHeight, authUserId, dispatch]);
-
-  useEffect(() => {
-    if (location.pathname !== "/") return;
-    const requestedId = Number(new URLSearchParams(location.search).get("id")) || undefined;
-    if ((!requestedId && feed) || (requestedId && feed?.id === requestedId)) return;
+    const previous = previousFeedRequest.current;
+    if (previous?.key === location.key && previous.authUserId === authUserId) return;
+    previousFeedRequest.current = { key: location.key, authUserId };
+    if (location.pathname !== "/" && previous) return;
+    const requestedId =
+      Number(new URLSearchParams(location.search).get("id")) || undefined;
+    const { feed } = store.getState().orbits;
+    if (requestedId === feed?.id && requestedId && previous?.authUserId === authUserId) {
+      return;
+    }
     void dispatch(fetchFeedOrbit({ id: requestedId }));
-  }, [dispatch, feed?.id, location.pathname, location.search]);
+  }, [authUserId, dispatch, location.key, location.pathname, location.search]);
 
   return (
     <Phone>

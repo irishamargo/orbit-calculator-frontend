@@ -35,9 +35,26 @@ export interface GetPublishedListParams {
    * @max 40000
    */
   maxHeight?: number;
+  /**
+   * @min 1
+   * @max 2147483647
+   * @default 1
+   */
+  page?: number;
+  /**
+   * @min 1
+   * @max 100
+   * @default 10
+   */
+  limit?: number;
 }
 
-export type GetPublishedListData = OrbitType[];
+export interface GetPublishedListData {
+  data: OrbitType[];
+  total: number;
+  page: number;
+  limit: number;
+}
 
 export interface CreateDraftPayload {
   name: string;
@@ -321,7 +338,7 @@ export class Api<
      *
      * @tags Типы орбит
      * @name GetFeed
-     * @summary Получить одну опубликованную орбиту или следующую за указанной
+     * @summary Получить орбиту по ID или карточку из сессионной ленты
      * @request GET:/api/orbit-types/feed
      */
     getFeed: (query: GetFeedParams = {}, params: RequestParams = {}) =>

@@ -1,24 +1,37 @@
+import { useEffect, useRef } from "react";
 import { Form } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { applyMaxHeight, deleteOrbit, fetchOrbits, setMaxHeight } from "./orbitsSlice";
+import { applyMaxHeight, deleteOrbit, fetchOrbits, setMaxHeight, setOrbitPage } from "./orbitsSlice";
+import OrbitPagination from "./OrbitPagination";
 import { DEFAULT_IMAGE } from "./types";
 
 export default function GridPage() {
   const dispatch = useAppDispatch();
-  const { items, maxHeight, appliedMaxHeight, loading, dataSource } = useAppSelector((state) => state.orbits);
+  const {
+    items, maxHeight, appliedMaxHeight, loading, dataSource,
+    currentPage, totalPages, catalogVersion, error,
+  } = useAppSelector((state) => state.orbits);
   const user = useAppSelector((state) => state.auth.user);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const request = dispatch(fetchOrbits({ maxHeight: appliedMaxHeight, page: currentPage }));
+    return () => request.abort();
+  }, [appliedMaxHeight, catalogVersion, currentPage, dispatch, user?.id]);
+
+  function changePage(page: number) {
+    dispatch(setOrbitPage(page));
+    heading.current?.scrollIntoView({ block: "start" });
+  }
 
   return (
     <main className="page orbit-grid-page">
-      <h1>Плитка типов орбит</h1>
+      <h1 ref={heading}>Плитка типов орбит</h1>
       <form
         className="orbit-filter"
         onSubmit={(event) => {
           event.preventDefault();
-          if (maxHeight === appliedMaxHeight) {
-            void dispatch(fetchOrbits(maxHeight));
-          }
           dispatch(applyMaxHeight(maxHeight));
         }}
       >
@@ -83,7 +96,15 @@ export default function GridPage() {
           </article>
         ))}
       </div>
-      {items.length === 0 && <p className="empty-grid">По этому фильтру орбит нет.</p>}
+      {!loading && !error && items.length === 0 && (
+        <p className="empty-grid">По этому фильтру орбит нет.</p>
+      )}
+      <OrbitPagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        disabled={loading > 0}
+        onChange={changePage}
+      />
     </main>
   );
 }

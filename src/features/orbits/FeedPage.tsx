@@ -7,7 +7,7 @@ import { DEFAULT_IMAGE } from "./types";
 export default function FeedPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { feed: orbit, loading, items } = useAppSelector((state) => state.orbits);
+  const { feed: orbit, loading } = useAppSelector((state) => state.orbits);
   const user = useAppSelector((state) => state.auth.user);
   const [expanded, setExpanded] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -117,7 +117,7 @@ export default function FeedPage() {
                 type="button"
                 className="next-button"
                 aria-label="Следующий тип орбиты"
-                disabled={loading > 0 || items.length === 0}
+                disabled={loading > 0}
                 onClick={() => void showNext()}
               >
                 →

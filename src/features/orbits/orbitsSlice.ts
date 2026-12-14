@@ -13,6 +13,9 @@ type PublishDraftInput = {
   inclination: number | null;
 };
 type FeedInput = { id?: number; next?: boolean };
+type OrbitListInput = { maxHeight: number; page: number };
+type OrbitList = { items: Orbit[]; totalPages: number; source: "api" | "mock" };
+const ORBIT_PAGE_SIZE = 10;
 
 function errorMessage(error: unknown) {
   if (axios.isAxiosError(error)) {
@@ -28,10 +31,15 @@ function isOffline(error: unknown) {
   return [502, 503, 504].includes(error.response.status);
 }
 
-function mockList(maxHeight: number) {
+function mockList({ maxHeight, page }: OrbitListInput): OrbitList {
+  const matches = mockOrbits
+    .filter((orbit) => orbit.height !== null && orbit.height <= maxHeight)
+    .sort((a, b) => a.height! - b.height! || a.id - b.id);
+  const offset = (page - 1) * ORBIT_PAGE_SIZE;
   return {
-    items: mockOrbits.filter((orbit) => orbit.height === null || orbit.height <= maxHeight),
-    source: "mock" as const,
+    items: matches.slice(offset, offset + ORBIT_PAGE_SIZE),
+    totalPages: Math.ceil(matches.length / ORBIT_PAGE_SIZE),
+    source: "mock",
   };
 }
 
@@ -41,25 +49,29 @@ function mockFeed({ id, next }: FeedInput) {
 }
 
 export const fetchOrbits = createAsyncThunk<
-  { items: Orbit[]; source: "api" | "mock" },
-  number,
+  OrbitList,
+  OrbitListInput,
   ThunkConfig
 >(
   "orbits/fetchList",
-  async (maxHeight, { getState, rejectWithValue }) => {
-    if (import.meta.env.MODE === "pages") return mockList(maxHeight);
+  async (input, { getState, rejectWithValue, signal }) => {
+    if (import.meta.env.MODE === "pages") return mockList(input);
     try {
-      const response = await orbitApi.api.getPublishedList({ maxHeight });
-      return { items: response.data.map(fromApiOrbit), source: "api" };
+      const { data } = await orbitApi.api.getPublishedList(
+        { ...input, limit: ORBIT_PAGE_SIZE },
+        { signal },
+      );
+      return {
+        items: data.data.map(fromApiOrbit),
+        totalPages: Math.ceil(data.total / data.limit),
+        source: "api",
+      };
     } catch (error) {
       if (!getState().auth.user && isOffline(error)) {
-        return mockList(maxHeight);
+        return mockList(input);
       }
       return rejectWithValue(errorMessage(error));
     }
-  },
-  {
-    condition: (_, { getState }) => !getState().orbits.requests.fetchList,
   },
 );
 
@@ -80,9 +92,6 @@ export const fetchFeedOrbit = createAsyncThunk<Orbit | null, FeedInput, ThunkCon
       }
       return rejectWithValue(errorMessage(error));
     }
-  },
-  {
-    condition: (_, { getState }) => !getState().orbits.requests.fetchFeed,
   },
 );
 
@@ -169,6 +178,11 @@ type OrbitsState = {
   draft: Orbit | null;
   maxHeight: number;
   appliedMaxHeight: number;
+  currentPage: number;
+  totalPages: number;
+  catalogVersion: number;
+  listRequestId?: string;
+  feedRequestId?: string;
   loading: number;
   requests: Record<string, boolean>;
   error: string | null;
@@ -181,6 +195,9 @@ const initialState: OrbitsState = {
   draft: null,
   maxHeight: 40000,
   appliedMaxHeight: 40000,
+  currentPage: 1,
+  totalPages: 0,
+  catalogVersion: 0,
   loading: 0,
   requests: {},
   error: null,
@@ -213,8 +230,6 @@ const allFinished = [
   setOrbitLike.rejected,
 ];
 const allRejected = [
-  fetchOrbits.rejected,
-  fetchFeedOrbit.rejected,
   fetchDraft.rejected,
   createDraft.rejected,
   publishDraft.rejected,
@@ -232,22 +247,48 @@ const orbitsSlice = createSlice({
     applyMaxHeight(state, action: { payload: number }) {
       state.maxHeight = action.payload;
       state.appliedMaxHeight = action.payload;
+      state.currentPage = 1;
+      state.catalogVersion++;
+    },
+    setOrbitPage(state, action: { payload: number }) {
+      state.currentPage = action.payload;
     },
     clearOrbitError(state) {
       state.error = null;
     },
-    clearFeed(state) {
-      state.feed = null;
-    },
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchOrbits.pending, (state, action) => {
+        state.listRequestId = action.meta.requestId;
+      })
       .addCase(fetchOrbits.fulfilled, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return;
         state.items = action.payload.items;
         state.dataSource = action.payload.source;
+        state.totalPages = action.payload.totalPages;
+        state.currentPage = Math.min(state.currentPage, Math.max(1, state.totalPages));
+      })
+      .addCase(fetchOrbits.rejected, (state, action) => {
+        if (state.listRequestId === action.meta.requestId && action.payload) {
+          state.items = [];
+          state.totalPages = 0;
+          state.error = action.payload;
+        }
+      })
+      .addCase(fetchFeedOrbit.pending, (state, action) => {
+        state.feedRequestId = action.meta.requestId;
+        if (!action.meta.arg.next && state.feed?.id !== action.meta.arg.id) {
+          state.feed = null;
+        }
       })
       .addCase(fetchFeedOrbit.fulfilled, (state, action) => {
-        state.feed = action.payload;
+        if (state.feedRequestId === action.meta.requestId) state.feed = action.payload;
+      })
+      .addCase(fetchFeedOrbit.rejected, (state, action) => {
+        if (state.feedRequestId === action.meta.requestId && action.payload) {
+          state.error = action.payload;
+        }
       })
       .addCase(fetchDraft.fulfilled, (state, action) => {
         state.draft = action.payload;
@@ -255,25 +296,13 @@ const orbitsSlice = createSlice({
       .addCase(createDraft.fulfilled, (state, action) => {
         state.draft = action.payload;
       })
-      .addCase(publishDraft.fulfilled, (state, action) => {
+      .addCase(publishDraft.fulfilled, (state) => {
         state.draft = null;
-        state.items = state.items.filter(
-          (orbit) =>
-            orbit.id !== action.payload.id &&
-            (orbit.height === null ||
-              orbit.height <= state.appliedMaxHeight),
-        );
-        if (
-          action.payload.height === null ||
-          action.payload.height <= state.appliedMaxHeight
-        ) {
-          state.items.push(action.payload);
-          state.items.sort((a, b) => a.id - b.id);
-        }
-        state.feed = action.payload;
+        state.catalogVersion++;
       })
       .addCase(deleteOrbit.fulfilled, (state, action) => {
         state.items = state.items.filter((orbit) => orbit.id !== action.payload);
+        state.catalogVersion++;
         if (state.feed?.id === action.payload) state.feed = null;
       })
       .addCase(setOrbitLike.fulfilled, (state, action) => {
@@ -305,6 +334,6 @@ const orbitsSlice = createSlice({
   },
 });
 
-export const { applyMaxHeight, clearFeed, clearOrbitError, setMaxHeight } =
+export const { applyMaxHeight, clearOrbitError, setMaxHeight, setOrbitPage } =
   orbitsSlice.actions;
 export default orbitsSlice.reducer;
